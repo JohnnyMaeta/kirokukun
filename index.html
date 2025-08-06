@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <title>スーパー記録くん - 音声・動画記録アプリ</title>
+  <style>
+    body { 
+      font-family: 'Segoe UI', Tahoma, sans-serif; 
+      margin: 0; 
+      padding: 20px; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container { 
+      background-color: #fff; 
+      padding: 25px; 
+      border-radius: 12px; 
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+      max-width: 700px; 
+      margin: auto;
+    }
+    h1 { 
+      text-align: center; 
+      margin-bottom: 30px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    /* モード切替タブ */
+    .mode-tabs {
+      display: flex;
+      margin-bottom: 25px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+    .mode-tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-size: 16px;
+      font-weight: 600;
+      color: #666;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .mode-tab.active {
+      color: #667eea;
+    }
+    .mode-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .mode-tab:hover:not(.active) {
+      color: #333;
+      background-color: #f5f5f5;
+    }
+    
+    /* モードコンテンツ */
+    .mode-content {
+      display: none;
+    }
+    .mode-content.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* ビデオ/オーディオプレビュー */
+    .media-container { 
+      position: relative; 
+      background-color: #000; 
+      margin-bottom: 20px; 
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    video, audio { 
+      width: 100%; 
+      display: block; 
+    }
+    #audioVisualizer {
+      width: 100%;
+      height: 150px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+    
+    /* 入力グループ */
+    .input-group { 
+      margin-bottom: 20px; 
+    }
+    .input-group label { 
+      display: block; 
+      margin-bottom: 8px; 
+      font-weight: 600; 
+      color: #333;
+    }
+    .input-group input[type="text"], 
+    .input-group select { 
+      width: 100%; 
+      padding: 12px; 
+      border: 2px solid #e0e0e0; 
+      border-radius: 8px; 
+      box-sizing: border-box;
+      font-size: 14px;
+      transition: border-color 0.3s ease;
+    }
+    .input-group input[type="text"]:focus, 
+    .input-group select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    /* ボタン */
+    .button-group { 
+      text-align: center; 
+      margin-top: 25px;
+    }
+    button { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; 
+      border: none; 
+      padding: 12px 30px;
+      font-size: 16px; 
+      font-weight: 600;
+      margin: 0 8px; 
+      cursor: pointer; 
+      border-radius: 25px;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+    button:hover:not(:disabled) { 
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+    button:disabled { 
+      background: #cccccc; 
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    button.stop-btn {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    button.save-btn {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+    
+    /* ステータス表示 */
+    #status { 
+      margin-top: 20px; 
+      padding: 15px; 
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      border-radius: 8px; 
+      text-align: center;
+      font-weight: 500;
+      min-height: 20px;
+      color: #333;
+    }
+    #status.recording {
+      background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+    
+    /* 情報テキスト */
+    .info-text {
+      font-size: 13px;
+      color: #666;
+      margin-top: 5px;
+      font-style: italic;
+    }
+    
+    /* アイコン */
+    .mode-icon {
+      font-size: 20px;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>🎙️ スーパー記録くん 🎥</h1>
+    
+    <!-- モード切替タブ -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="switchMode('audio')">
+        <span class="mode-icon">🎙️</span>音声録音
+      </button>
+      <button class="mode-tab" onclick="switchMode('video')">
+        <span class="mode-icon">🎥</span>動画録画
+      </button>
+      <button class="mode-tab" onclick="switchMode('photo')">
+        <span class="mode-icon">📷</span>写真撮影
+      </button>
+    </div>
+    
+    <!-- 音声録音モード -->
+    <div id="audioMode" class="mode-content active">
+      <canvas id="audioVisualizer"></canvas>
+      <audio id="audioPlayback" controls style="width: 100%; margin-bottom: 15px; display: none;"></audio>
+      
+      <div class="input-group">
+        <label for="audioPrefixName">グループ名/ペア名:</label>
+        <input type="text" id="audioPrefixName" placeholder="例: TeamA, John_Jane">
+      </div>
+      
+      <div class="button-group">
+        <button id="audioRecordButton" onclick="startAudioRecording()">🎙️ 録音開始</button>
+        <button id="audioStopButton" class="stop-btn" onclick="stopAudioRecording()" disabled>⏹️ 停止</button>
+        <button id="audioSaveButton" class="save-btn" onclick="saveAudioRecording()" disabled>💾 MP3で保存</button>
+      </div>
+    </div>
+    
+    <!-- 動画録画モード -->
+    <div id="videoMode" class="mode-content">
+      <div class="media-container">
+        <video id="previewVideo" autoplay muted playsinline style="display: block;"></video>
+        <video id="videoPlayback" controls style="display: none;"></video>
+      </div>
+      
+      <div class="input-group" id="cameraSelectorContainer" style="display:none;">
+        <label for="cameraSelect">カメラ:</label>
+        <select id="cameraSelect"></select>
+      </div>
+      
+      <div class="input-group">
+        <label for="qualitySelect">画質:</label>
+        <select id="qualitySelect">
+          <option value="low">低画質 (480p)</option>
+          <option value="medium" selected>中画質 (720p / 推奨)</option>
+          <option value="high">高画質 (1080p)</option>
+        </select>
+      </div>
+      
+      <div class="input-group">
+        <label for="formatSelect">ファイル形式:</label>
+        <select id="formatSelect">
+          <option value="mp4">MP4 (推奨)</option>
+          <option value="webm">WebM</option>
+        </select>
+        <div class="info-text" id="formatInfo"></div>
+      </div>
+      
+      <div class="input-group">
+        <label for="videoPrefixName">グループ名/ペア名:</label>
+        <input type="text" id="videoPrefixName" placeholder="例: TeamA, John_Jane">
+      </div>
+      
+      <div class="button-group">
+        <button id="videoRecordButton" onclick="startVideoRecording()">🎥 録画開始</button>
+        <button id="videoStopButton" class="stop-btn" onclick="stopVideoRecording()" disabled>⏹️ 停止</button>
+        <button id="videoSaveButton" class="save-btn" onclick="saveVideoRecording()" disabled>💾 保存</button>
+      </div>
+    </div>
+    
+    <!-- 写真撮影モード -->
+    <div id="photoMode" class="mode-content">
+      <div class="media-container">
+        <video id="photoPreview" autoplay muted playsinline style="display: block;"></video>
+        <canvas id="photoCanvas" style="display: none;"></canvas>
+        <img id="capturedPhoto" style="display: none; width: 100%; border-radius: 8px;" />
+      </div>
+      
+      <div class="input-group" id="photoCameraSelectorContainer" style="display:none;">
+        <label for="photoCameraSelect">カメラ:</label>
+        <select id="photoCameraSelect"></select>
+      </div>
+      
+      <div class="input-group">
+        <label for="photoQualitySelect">画質:</label>
+        <select id="photoQualitySelect">
+          <option value="low">低画質 (640×480)</option>
+          <option value="medium" selected>中画質 (1280×720 / 推奨)</option>
+          <option value="high">高画質 (1920×1080)</option>
+          <option value="ultra">超高画質 (3840×2160)</option>
+        </select>
+      </div>
+      
+      <div class="input-group">
+        <label for="photoFormatSelect">ファイル形式:</label>
+        <select id="photoFormatSelect">
+          <option value="jpg">JPG (推奨・ファイルサイズ小)</option>
+          <option value="png">PNG (高品質・ファイルサイズ大)</option>
+        </select>
+        <div class="info-text">JPG: 一般的な写真に最適 / PNG: 透明度やテキストが含まれる画像に最適</div>
+      </div>
+      
+      <div class="input-group">
+        <label for="photoPrefixName">グループ名/ペア名:</label>
+        <input type="text" id="photoPrefixName" placeholder="例: TeamA, John_Jane">
+      </div>
+      
+      <div class="button-group">
+        <button id="photoCaptureButton" onclick="capturePhoto()">📷 撮影</button>
+        <button id="photoRetakeButton" onclick="retakePhoto()" style="display: none;">🔄 撮り直し</button>
+        <button id="photoSaveButton" class="save-btn" onclick="savePhoto()" disabled>💾 保存</button>
+      </div>
+    </div>
+    
+    <div id="status">準備完了。モードを選択して記録を開始してください。</div>
+  </div>
+
+  <script>
+    // グローバル変数
+    let currentMode = 'audio';
+    let audioContext, analyser, audioStream, audioMediaRecorder, audioChunks = [], audioBlob;
+    let videoStream, videoMediaRecorder, videoChunks = [], videoBlob, actualVideoMimeType;
+    let photoStream, photoDataUrl;
+    
+    // 画質プリセット
+    const QUALITY_PRESETS = {
+      low: { width: { ideal: 640 }, height: { ideal: 480 }, videoBitsPerSecond: 500000 },
+      medium: { width: { ideal: 1280 }, height: { ideal: 720 }, videoBitsPerSecond: 2000000 },
+      high: { width: { ideal: 1920 }, height: { ideal: 1080 }, videoBitsPerSecond: 4500000 }
+    };
+    
+    // 写真用画質プリセット
+    const PHOTO_QUALITY_PRESETS = {
+      low: { width: 640, height: 480 },
+      medium: { width: 1280, height: 720 },
+      high: { width: 1920, height: 1080 },
+      ultra: { width: 3840, height: 2160 }
+    };
+    
+    // モード切替
+    function switchMode(mode) {
+      currentMode = mode;
+      
+      // 既存のストリームを停止
+      if (audioStream) {
+        audioStream.getTracks().forEach(track => track.stop());
+        audioStream = null;
+      }
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+      }
+      if (photoStream) {
+        photoStream.getTracks().forEach(track => track.stop());
+        photoStream = null;
+      }
+      
+      // タブの切替
+      document.querySelectorAll('.mode-tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.mode-content').forEach(content => content.classList.remove('active'));
+      
+      if (mode === 'audio') {
+        document.querySelectorAll('.mode-tab')[0].classList.add('active');
+        document.getElementById('audioMode').classList.add('active');
+        setupAudioVisualizer();
+        document.getElementById('status').textContent = 'マイクへのアクセスを許可してください。';
+      } else if (mode === 'video') {
+        document.querySelectorAll('.mode-tab')[1].classList.add('active');
+        document.getElementById('videoMode').classList.add('active');
+        setupCameraSelector();
+        updateFormatSelector();
+        document.getElementById('status').textContent = 'カメラとマイクへのアクセスを許可してください。';
+      } else if (mode === 'photo') {
+        document.querySelectorAll('.mode-tab')[2].classList.add('active');
+        document.getElementById('photoMode').classList.add('active');
+        setupPhotoCameraSelector();
+        initPhotoPreview();
+        document.getElementById('status').textContent = 'カメラへのアクセスを許可してください。';
+      }
+    }
+    
+    // 音声ビジュアライザーのセットアップ
+    function setupAudioVisualizer() {
+      const canvas = document.getElementById('audioVisualizer');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth;
+      canvas.height = 150;
+      
+      // グラデーション背景
+      const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+      gradient.addColorStop(0, '#667eea');
+      gradient.addColorStop(1, '#764ba2');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    
+    // 音声録音開始
+    async function startAudioRecording() {
+      try {
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const options = { mimeType: 'audio/webm;codecs=opus' };
+        
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+          delete options.mimeType;
+        }
+        
+        audioMediaRecorder = new MediaRecorder(audioStream, options);
+        
+        audioMediaRecorder.ondataavailable = event => {
+          audioChunks.push(event.data);
+        };
+        
+        audioMediaRecorder.onstop = () => {
+          audioBlob = new Blob(audioChunks, { type: audioMediaRecorder.mimeType });
+          const audioUrl = URL.createObjectURL(audioBlob);
+          const audioPlayback = document.getElementById('audioPlayback');
+          audioPlayback.src = audioUrl;
+          audioPlayback.style.display = 'block';
+          
+          document.getElementById('audioRecordButton').disabled = false;
+          document.getElementById('audioStopButton').disabled = true;
+          document.getElementById('audioSaveButton').disabled = false;
+          document.getElementById('audioPrefixName').disabled = false;
+          document.getElementById('status').textContent = '録音停止。再生またはMP3で保存が可能です。';
+          document.getElementById('status').classList.remove('recording');
+          
+          audioChunks = [];
+        };
+        
+        audioChunks = [];
+        audioMediaRecorder.start();
+        
+        document.getElementById('status').textContent = '録音中...';
+        document.getElementById('status').classList.add('recording');
+        document.getElementById('audioRecordButton').disabled = true;
+        document.getElementById('audioStopButton').disabled = false;
+        document.getElementById('audioSaveButton').disabled = true;
+        document.getElementById('audioPrefixName').disabled = true;
+        document.getElementById('audioPlayback').style.display = 'none';
+        
+        // ビジュアライザー
+        setupAudioLevelVisualizer();
+        
+      } catch (err) {
+        console.error("マイクアクセスエラー:", err);
+        document.getElementById('status').textContent = 'エラー: マイクにアクセスできませんでした。';
+      }
+    }
+    
+    // 音声レベルビジュアライザー
+    function setupAudioLevelVisualizer() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      
+      analyser = audioContext.createAnalyser();
+      const source = audioContext.createMediaStreamSource(audioStream);
+      source.connect(analyser);
+      analyser.fftSize = 256;
+      
+      const canvas = document.getElementById('audioVisualizer');
+      const ctx = canvas.getContext('2d');
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      
+      function draw() {
+        if (!audioMediaRecorder || audioMediaRecorder.state === 'inactive') return;
+        
+        requestAnimationFrame(draw);
+        analyser.getByteFrequencyData(dataArray);
+        
+        ctx.fillStyle = 'rgb(20, 20, 30)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        const barWidth = (canvas.width / bufferLength) * 2.5;
+        let barHeight;
+        let x = 0;
+        
+        for(let i = 0; i < bufferLength; i++) {
+          barHeight = (dataArray[i] / 255) * canvas.height;
+          
+          const gradient = ctx.createLinearGradient(0, canvas.height, 0, canvas.height - barHeight);
+          gradient.addColorStop(0, '#667eea');
+          gradient.addColorStop(1, '#764ba2');
+          ctx.fillStyle = gradient;
+          ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+          
+          x += barWidth + 1;
+        }
+      }
+      
+      draw();
+    }
+    
+    // 音声録音停止
+    function stopAudioRecording() {
+      if (audioMediaRecorder && audioMediaRecorder.state !== "inactive") {
+        audioMediaRecorder.stop();
+        if (audioStream) {
+          audioStream.getTracks().forEach(track => track.stop());
+          audioStream = null;
+        }
+      }
+    }
+    
+    // 音声保存
+    async function saveAudioRecording() {
+      if (!audioBlob) {
+        document.getElementById('status').textContent = '保存する録音データがありません。';
+        return;
+      }
+      
+      document.getElementById('status').textContent = 'MP3にエンコード中... しばらくお待ちください。';
+      document.getElementById('audioSaveButton').disabled = true;
+      document.getElementById('audioRecordButton').disabled = true;
+      
+      try {
+        const mp3Blob = await encodeToMp3(audioBlob);
+        
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const audioDataUrl = reader.result;
+          let userPrefix = document.getElementById('audioPrefixName').value.trim();
+          if (!userPrefix) userPrefix = "unknown";
+          userPrefix = userPrefix.replace(/[\s\\\/:\*\?"<>\|]/g, '_');
+          
+          const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+          const baseFileName = `${userPrefix}_audio-${timestamp}`;
+          
+          document.getElementById('status').textContent = 'ドライブに保存中...';
+          
+          google.script.run
+            .withSuccessHandler(response => {
+              if (response.success) {
+                document.getElementById('status').textContent = response.message;
+                document.getElementById('audioSaveButton').disabled = true;
+              } else {
+                document.getElementById('status').textContent = `保存失敗: ${response.message}`;
+                document.getElementById('audioSaveButton').disabled = false;
+              }
+              document.getElementById('audioRecordButton').disabled = false;
+              document.getElementById('audioPrefixName').disabled = false;
+            })
+            .withFailureHandler(error => {
+              document.getElementById('status').textContent = `サーバーエラー: ${error.message}`;
+              document.getElementById('audioSaveButton').disabled = false;
+              document.getElementById('audioRecordButton').disabled = false;
+              document.getElementById('audioPrefixName').disabled = false;
+            })
+            .saveAudioFile(audioDataUrl, baseFileName);
+        };
+        reader.readAsDataURL(mp3Blob);
+        
+      } catch (error) {
+        console.error("MP3エンコードエラー:", error);
+        document.getElementById('status').textContent = `エンコードエラー: ${error.message}`;
+        document.getElementById('audioSaveButton').disabled = false;
+        document.getElementById('audioRecordButton').disabled = false;
+      }
+    }
+    
+    // MP3エンコード
+    async function encodeToMp3(audioBlob) {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const arrayBuffer = await audioBlob.arrayBuffer();
+      const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+      
+      const numChannels = audioBuffer.numberOfChannels;
+      const sampleRate = audioBuffer.sampleRate;
+      const kbps = 128;
+      
+      const mp3encoder = new lamejs.Mp3Encoder(numChannels, sampleRate, kbps);
+      const mp3Data = [];
+      
+      const pcmData = [];
+      for (let i = 0; i < numChannels; i++) {
+        pcmData.push(audioBuffer.getChannelData(i));
+      }
+      
+      const samplesLeft = new Int16Array(pcmData[0].length);
+      for (let i = 0; i < pcmData[0].length; i++) {
+        samplesLeft[i] = Math.max(-1, Math.min(1, pcmData[0][i])) * 32767;
+      }
+      
+      let samplesRight = null;
+      if (numChannels > 1) {
+        samplesRight = new Int16Array(pcmData[1].length);
+        for (let i = 0; i < pcmData[1].length; i++) {
+          samplesRight[i] = Math.max(-1, Math.min(1, pcmData[1][i])) * 32767;
+        }
+      }
+      
+      const blockSize = 1152;
+      for (let i = 0; i < samplesLeft.length; i += blockSize) {
+        const leftChunk = samplesLeft.subarray(i, i + blockSize);
+        let rightChunk = null;
+        if (samplesRight) {
+          rightChunk = samplesRight.subarray(i, i + blockSize);
+        }
+        
+        let dataBuffer;
+        if (numChannels === 1) {
+          dataBuffer = mp3encoder.encodeBuffer(leftChunk);
+        } else {
+          dataBuffer = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+        }
+        
+        if (dataBuffer.length > 0) {
+          mp3Data.push(dataBuffer);
+        }
+      }
+      
+      const dataBuffer = mp3encoder.flush();
+      if (dataBuffer.length > 0) {
+        mp3Data.push(dataBuffer);
+      }
+      
+      return new Blob(mp3Data, { type: 'audio/mpeg' });
+    }
+    
+    // カメラセレクターのセットアップ
+    async function setupCameraSelector() {
+      try {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        tempStream.getTracks().forEach(track => track.stop());
+        
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(device => device.kind === 'videoinput');
+        
+        const cameraSelect = document.getElementById('cameraSelect');
+        cameraSelect.innerHTML = '';
+        
+        videoDevices.forEach((device, index) => {
+          const option = document.createElement('option');
+          option.value = device.deviceId;
+          option.text = device.label || `カメラ ${index + 1}`;
+          cameraSelect.appendChild(option);
+        });
+        
+        document.getElementById('cameraSelectorContainer').style.display = 
+          videoDevices.length > 1 ? 'block' : 'none';
+        
+        document.getElementById('status').textContent = '準備完了。録画を開始できます。';
+      } catch (err) {
+        console.error('カメラデバイスの取得エラー:', err);
+        document.getElementById('status').textContent = 'カメラへのアクセスが拒否されました。';
+      }
+    }
+    
+    // サポートされているMIMEタイプをチェック
+    function getSupportedMimeTypes() {
+      const types = [
+        'video/mp4',
+        'video/mp4;codecs=h264',
+        'video/mp4;codecs=h264,aac',
+        'video/webm',
+        'video/webm;codecs=vp8',
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus'
+      ];
+      
+      const supported = {};
+      types.forEach(type => {
+        if (MediaRecorder.isTypeSupported(type)) {
+          const baseType = type.split(';')[0];
+          if (!supported[baseType] || type.includes('codecs')) {
+            supported[baseType] = type;
+          }
+        }
+      });
+      
+      return supported;
+    }
+    
+    // フォーマットセレクターの更新
+    function updateFormatSelector() {
+      const supported = getSupportedMimeTypes();
+      const mp4Supported = 'video/mp4' in supported;
+      const webmSupported = 'video/webm' in supported;
+      
+      const formatSelect = document.getElementById('formatSelect');
+      formatSelect.innerHTML = '';
+      
+      if (mp4Supported) {
+        const mp4Option = document.createElement('option');
+        mp4Option.value = 'mp4';
+        mp4Option.text = 'MP4 (推奨)';
+        formatSelect.appendChild(mp4Option);
+      }
+      
+      if (webmSupported) {
+        const webmOption = document.createElement('option');
+        webmOption.value = 'webm';
+        webmOption.text = 'WebM';
+        formatSelect.appendChild(webmOption);
+      }
+      
+      // MP4がサポートされていない場合の情報表示
+      if (!mp4Supported && webmSupported) {
+        document.getElementById('formatInfo').textContent = 
+          'このブラウザではMP4録画がサポートされていません。WebM形式で録画されます。';
+        formatSelect.value = 'webm';
+      } else if (mp4Supported) {
+        document.getElementById('formatInfo').textContent = 'MP4形式で録画可能です。';
+      }
+    }
+    
+    // 動画録画開始
+    async function startVideoRecording() {
+      try {
+        const selectedQuality = document.getElementById('qualitySelect').value;
+        const selectedFormat = document.getElementById('formatSelect').value;
+        const preset = QUALITY_PRESETS[selectedQuality];
+        const supported = getSupportedMimeTypes();
+        
+        const videoConstraints = {
+          width: preset.width,
+          height: preset.height
+        };
+        
+        const cameraSelect = document.getElementById('cameraSelect');
+        if (cameraSelect.value) {
+          videoConstraints.deviceId = { exact: cameraSelect.value };
+        }
+        
+        videoStream = await navigator.mediaDevices.getUserMedia({ 
+          video: videoConstraints, 
+          audio: true 
+        });
+        
+        const previewVideo = document.getElementById('previewVideo');
+        previewVideo.srcObject = videoStream;
+        previewVideo.style.display = 'block';
+        document.getElementById('videoPlayback').style.display = 'none';
+        
+        // 選択された形式のMIMEタイプを決定
+        let mimeType;
+        if (selectedFormat === 'mp4' && supported['video/mp4']) {
+          mimeType = supported['video/mp4'];
+          actualVideoMimeType = 'video/mp4';
+        } else if (supported['video/webm']) {
+          mimeType = supported['video/webm'];
+          actualVideoMimeType = 'video/webm';
+          if (selectedFormat === 'mp4') {
+            document.getElementById('status').textContent = 'MP4がサポートされていないため、WebM形式で録画します。';
+            await new Promise(resolve => setTimeout(resolve, 2000));
+          }
+        } else {
+          throw new Error('録画可能な形式がサポートされていません。');
+        }
+        
+        const mediaRecorderOptions = {
+          mimeType: mimeType,
+          videoBitsPerSecond: preset.videoBitsPerSecond
+        };
+        
+        try {
+          videoMediaRecorder = new MediaRecorder(videoStream, mediaRecorderOptions);
+        } catch (e) {
+          // フォールバック: オプションなしで試す
+          console.warn('指定されたオプションでMediaRecorderを作成できませんでした。デフォルト設定を使用します。');
+          videoMediaRecorder = new MediaRecorder(videoStream);
+          actualVideoMimeType = videoMediaRecorder.mimeType.split(';')[0];
+        }
+        
+        videoMediaRecorder.ondataavailable = event => {
+          if (event.data.size > 0) videoChunks.push(event.data);
+        };
+        
+        videoMediaRecorder.onstop = () => {
+          videoBlob = new Blob(videoChunks, { type: actualVideoMimeType });
+          const videoPlayback = document.getElementById('videoPlayback');
+          videoPlayback.src = URL.createObjectURL(videoBlob);
+          previewVideo.style.display = 'none';
+          videoPlayback.style.display = 'block';
+          
+          document.getElementById('videoRecordButton').disabled = false;
+          document.getElementById('videoStopButton').disabled = true;
+          document.getElementById('videoSaveButton').disabled = false;
+          document.getElementById('videoPrefixName').disabled = false;
+          
+          const formatName = actualVideoMimeType.includes('mp4') ? 'MP4' : 'WebM';
+          document.getElementById('status').textContent = `録画停止（${formatName}形式）。再生または保存が可能です。`;
+          document.getElementById('status').classList.remove('recording');
+          
+          videoChunks = [];
+        };
+        
+        videoChunks = [];
+        videoMediaRecorder.start();
+        
+        const formatName = actualVideoMimeType.includes('mp4') ? 'MP4' : 'WebM';
+        document.getElementById('status').textContent = `録画中...（${formatName}形式）`;
+        document.getElementById('status').classList.add('recording');
+        
+        document.getElementById('videoRecordButton').disabled = true;
+        document.getElementById('videoStopButton').disabled = false;
+        document.getElementById('videoSaveButton').disabled = true;
+        document.getElementById('videoPrefixName').disabled = true;
+        
+      } catch (err) {
+        document.getElementById('status').textContent = 'エラー: カメラ/マイクにアクセスできませんでした。';
+        console.error(err);
+      }
+    }
+    
+    // 動画録画停止
+    function stopVideoRecording() {
+      if (videoMediaRecorder && videoMediaRecorder.state !== "inactive") {
+        videoMediaRecorder.stop();
+        if (videoStream) {
+          videoStream.getTracks().forEach(track => track.stop());
+          videoStream = null;
+        }
+        document.getElementById('previewVideo').srcObject = null;
+      }
+    }
+    
+    // 動画保存
+    function saveVideoRecording() {
+      if (!videoBlob) {
+        document.getElementById('status').textContent = '保存する録画データがありません。';
+        return;
+      }
+      
+      document.getElementById('status').textContent = 'ドライブに保存中... しばらくお待ちください。';
+      document.getElementById('videoRecordButton').disabled = true;
+      document.getElementById('videoSaveButton').disabled = true;
+      
+      const reader = new FileReader();
+      reader.readAsDataURL(videoBlob);
+      
+      reader.onloadend = () => {
+        const dataUrl = reader.result;
+        let userPrefix = document.getElementById('videoPrefixName').value.trim();
+        if (!userPrefix) userPrefix = "unknown";
+        userPrefix = userPrefix.replace(/[\s\\\/:\*\?"<>\|]/g, '_');
+        
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const extension = actualVideoMimeType.includes('mp4') ? 'mp4' : 'webm';
+        const baseFileName = `${userPrefix}_video-${timestamp}`;
+        
+        google.script.run
+          .withSuccessHandler(response => {
+            if (response.success) {
+              document.getElementById('status').textContent = response.message;
+              document.getElementById('videoSaveButton').disabled = true;
+            } else {
+              document.getElementById('status').textContent = `保存失敗: ${response.message}`;
+              document.getElementById('videoSaveButton').disabled = false;
+            }
+            document.getElementById('videoRecordButton').disabled = false;
+            document.getElementById('videoPrefixName').disabled = false;
+          })
+          .withFailureHandler(error => {
+            document.getElementById('status').textContent = `サーバーエラー: ${error.message}`;
+            document.getElementById('videoRecordButton').disabled = false;
+            document.getElementById('videoSaveButton').disabled = false;
+            document.getElementById('videoPrefixName').disabled = false;
+          })
+          .saveVideoFile(dataUrl, baseFileName, extension, actualVideoMimeType);
+      };
+    }
+    
+    // カメラ切替
+    document.getElementById('cameraSelect').onchange = async function() {
+      if (!videoMediaRecorder || videoMediaRecorder.state === 'inactive') {
+        try {
+          if (videoStream) {
+            videoStream.getTracks().forEach(track => track.stop());
+            document.getElementById('previewVideo').srcObject = null;
+          }
+          
+          const videoConstraints = { deviceId: { exact: this.value } };
+          videoStream = await navigator.mediaDevices.getUserMedia({ 
+            video: videoConstraints, 
+            audio: true 
+          });
+          
+          document.getElementById('previewVideo').srcObject = videoStream;
+          document.getElementById('status').textContent = 'カメラを切り替えました。';
+        } catch (err) {
+          console.error('カメラ切り替えエラー:', err);
+          document.getElementById('status').textContent = 'カメラの切り替えに失敗しました。';
+        }
+      }
+    };
+    
+    // ========== 写真撮影モード関連の関数 ==========
+    
+    // 写真用カメラセレクターのセットアップ
+    async function setupPhotoCameraSelector() {
+      try {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        tempStream.getTracks().forEach(track => track.stop());
+        
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(device => device.kind === 'videoinput');
+        
+        const photoCameraSelect = document.getElementById('photoCameraSelect');
+        photoCameraSelect.innerHTML = '';
+        
+        videoDevices.forEach((device, index) => {
+          const option = document.createElement('option');
+          option.value = device.deviceId;
+          option.text = device.label || `カメラ ${index + 1}`;
+          photoCameraSelect.appendChild(option);
+        });
+        
+        document.getElementById('photoCameraSelectorContainer').style.display = 
+          videoDevices.length > 1 ? 'block' : 'none';
+          
+      } catch (err) {
+        console.error('カメラデバイスの取得エラー:', err);
+        document.getElementById('status').textContent = 'カメラへのアクセスが拒否されました。';
+      }
+    }
+    
+    // 写真プレビューの初期化
+    async function initPhotoPreview() {
+      try {
+        const selectedQuality = document.getElementById('photoQualitySelect').value;
+        const preset = PHOTO_QUALITY_PRESETS[selectedQuality];
+        
+        const videoConstraints = {
+          width: { ideal: preset.width },
+          height: { ideal: preset.height }
+        };
+        
+        const photoCameraSelect = document.getElementById('photoCameraSelect');
+        if (photoCameraSelect.value) {
+          videoConstraints.deviceId = { exact: photoCameraSelect.value };
+        }
+        
+        if (photoStream) {
+          photoStream.getTracks().forEach(track => track.stop());
+        }
+        
+        photoStream = await navigator.mediaDevices.getUserMedia({ 
+          video: videoConstraints
+        });
+        
+        const photoPreview = document.getElementById('photoPreview');
+        photoPreview.srcObject = photoStream;
+        photoPreview.style.display = 'block';
+        document.getElementById('capturedPhoto').style.display = 'none';
+        
+        document.getElementById('status').textContent = '撮影準備完了。';
+      } catch (err) {
+        console.error('カメラアクセスエラー:', err);
+        document.getElementById('status').textContent = 'カメラへのアクセスが拒否されました。';
+      }
+    }
+    
+    // 写真撮影
+    function capturePhoto() {
+      if (!photoStream) {
+        document.getElementById('status').textContent = 'カメラが起動していません。';
+        return;
+      }
+      
+      const photoPreview = document.getElementById('photoPreview');
+      const canvas = document.getElementById('photoCanvas');
+      const capturedPhoto = document.getElementById('capturedPhoto');
+      const selectedQuality = document.getElementById('photoQualitySelect').value;
+      const preset = PHOTO_QUALITY_PRESETS[selectedQuality];
+      const selectedFormat = document.getElementById('photoFormatSelect').value;
+      
+      // Canvasのサイズを設定
+      canvas.width = preset.width;
+      canvas.height = preset.height;
+      
+      const ctx = canvas.getContext('2d');
+      
+      // ビデオの実際のサイズを取得
+      const videoWidth = photoPreview.videoWidth;
+      const videoHeight = photoPreview.videoHeight;
+      
+      // アスペクト比を保持しながら描画
+      const outputRatio = preset.width / preset.height;
+      const videoRatio = videoWidth / videoHeight;
+      
+      let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
+      
+      if (videoRatio > outputRatio) {
+        // ビデオの方が横長
+        drawHeight = preset.height;
+        drawWidth = drawHeight * videoRatio;
+        offsetX = (preset.width - drawWidth) / 2;
+      } else {
+        // ビデオの方が縦長
+        drawWidth = preset.width;
+        drawHeight = drawWidth / videoRatio;
+        offsetY = (preset.height - drawHeight) / 2;
+      }
+      
+      // 背景を黒で塗りつぶし
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, preset.width, preset.height);
+      
+      // ビデオフレームを描画
+      ctx.drawImage(photoPreview, offsetX, offsetY, drawWidth, drawHeight);
+      
+      // 画像形式に応じてData URLを生成
+      if (selectedFormat === 'png') {
+        photoDataUrl = canvas.toDataURL('image/png');
+      } else {
+        // JPGの場合、品質を0.92に設定（高品質）
+        photoDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      }
+      
+      // 撮影した画像を表示
+      capturedPhoto.src = photoDataUrl;
+      capturedPhoto.style.display = 'block';
+      photoPreview.style.display = 'none';
+      
+      // ボタンの状態を更新
+      document.getElementById('photoCaptureButton').style.display = 'none';
+      document.getElementById('photoRetakeButton').style.display = 'inline-block';
+      document.getElementById('photoSaveButton').disabled = false;
+      document.getElementById('photoCameraSelect').disabled = true;
+      document.getElementById('photoQualitySelect').disabled = true;
+      document.getElementById('photoFormatSelect').disabled = true;
+      
+      const formatName = selectedFormat.toUpperCase() === 'JPG' ? 'JPG' : 'PNG';
+      document.getElementById('status').textContent = `写真を撮影しました（${formatName}形式）。保存または撮り直しが可能です。`;
+    }
+    
+    // 撮り直し
+    function retakePhoto() {
+      document.getElementById('photoPreview').style.display = 'block';
+      document.getElementById('capturedPhoto').style.display = 'none';
+      document.getElementById('photoCaptureButton').style.display = 'inline-block';
+      document.getElementById('photoRetakeButton').style.display = 'none';
+      document.getElementById('photoSaveButton').disabled = true;
+      document.getElementById('photoCameraSelect').disabled = false;
+      document.getElementById('photoQualitySelect').disabled = false;
+      document.getElementById('photoFormatSelect').disabled = false;
+      
+      photoDataUrl = null;
+      document.getElementById('status').textContent = '撮影準備完了。';
+    }
+    
+    // 写真保存
+    function savePhoto() {
+      if (!photoDataUrl) {
+        document.getElementById('status').textContent = '保存する写真がありません。';
+        return;
+      }
+      
+      document.getElementById('status').textContent = 'ドライブに保存中...';
+      document.getElementById('photoSaveButton').disabled = true;
+      document.getElementById('photoRetakeButton').disabled = true;
+      document.getElementById('photoPrefixName').disabled = true;
+      
+      let userPrefix = document.getElementById('photoPrefixName').value.trim();
+      if (!userPrefix) userPrefix = "unknown";
+      userPrefix = userPrefix.replace(/[\s\\\/:\*\?"<>\|]/g, '_');
+      
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const selectedFormat = document.getElementById('photoFormatSelect').value;
+      const extension = selectedFormat === 'png' ? 'png' : 'jpg';
+      const baseFileName = `${userPrefix}_photo-${timestamp}`;
+      
+      google.script.run
+        .withSuccessHandler(response => {
+          if (response.success) {
+            document.getElementById('status').textContent = response.message;
+            document.getElementById('photoSaveButton').disabled = true;
+            // 撮り直しボタンは有効のまま
+            document.getElementById('photoRetakeButton').disabled = false;
+          } else {
+            document.getElementById('status').textContent = `保存失敗: ${response.message}`;
+            document.getElementById('photoSaveButton').disabled = false;
+            document.getElementById('photoRetakeButton').disabled = false;
+          }
+          document.getElementById('photoPrefixName').disabled = false;
+        })
+        .withFailureHandler(error => {
+          document.getElementById('status').textContent = `サーバーエラー: ${error.message}`;
+          document.getElementById('photoSaveButton').disabled = false;
+          document.getElementById('photoRetakeButton').disabled = false;
+          document.getElementById('photoPrefixName').disabled = false;
+        })
+        .savePhotoFile(photoDataUrl, baseFileName, extension);
+    }
+    
+    // 写真用カメラ切替
+    document.getElementById('photoCameraSelect').onchange = async function() {
+      await initPhotoPreview();
+    };
+    
+    // 写真画質切替
+    document.getElementById('photoQualitySelect').onchange = async function() {
+      await initPhotoPreview();
+    };
+    
+    // 初期化
+    window.addEventListener('load', () => {
+      setupAudioVisualizer();
+      updateFormatSelector();  // MP4サポートをチェック
+      document.getElementById('status').textContent = '準備完了。モードを選択して記録を開始してください。';
+    });
+  </script>
+</body>
+</html>

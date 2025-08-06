@@ -1,0 +1,15 @@
+{
+  "name": "kirokukun",
+  "version": "1.0.0",
+  "description": "",
+  "main": "Code.js",
+  "scripts": {
+    "deploy": "clasp push && clasp deploy -i AKfycbwbZ7FFSf3_G2Ka1H8pYuVEF6FSVR0OmpaDGxWtUpzJlq7iAPaCCzOQkuX-3ol6DJUA"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@google/clasp": "^2.4.2"
+  }
+}
